@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Неравенства, свеждащи се до линейни</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f5f3;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  #app { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+
+  .card {
+    background: #fff;
+    border: 1px solid #e5e5e2;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .name-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .name-row label { font-size: 14px; color: #666; white-space: nowrap; }
+  .name-row input { flex: 1; min-width: 180px; }
+
+  input[type=text] {
+    font-size: 15px;
+    padding: 9px 13px;
+    border: 1px solid #d0d0cc;
+    border-radius: 8px;
+    background: #fafaf8;
+    color: #1a1a1a;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type=text]:focus { border-color: #1D9E75; background: #fff; }
+  input[type=text].correct { border-color: #1D9E75; background: #E1F5EE; color: #085041; }
+  input[type=text].wrong   { border-color: #A32D2D; background: #FCEBEB; color: #501313; }
+
+  .progress-bar { height: 4px; background: #e5e5e2; border-radius: 2px; margin-bottom: 1.25rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: #1D9E75; border-radius: 2px; transition: width 0.4s; }
+
+  .dots-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .sdot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #d0d0cc; cursor: pointer; transition: background 0.2s;
+  }
+  .sdot.done    { background: #1D9E75; }
+  .sdot.wrong   { background: #E24B4A; }
+  .sdot.pending { background: #FAC775; }
+
+  .q-num { font-size: 12px; font-weight: 600; color: #999; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .q-body {
+    font-size: 17px;
+    color: #1a1a1a;
+    line-height: 2.4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 1.25rem;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 3px;
+    font-size: 0.85em;
+    line-height: 1.2;
+  }
+  .frac .num { border-bottom: 1.5px solid #1a1a1a; padding: 0 4px 1px; text-align: center; }
+  .frac .den { padding: 1px 4px 0; text-align: center; }
+  .mixed { display: inline-flex; align-items: center; vertical-align: middle; gap: 1px; }
+  .sym { font-style: italic; }
+
+  .answer-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .answer-row input { flex: 1; min-width: 180px; }
+
+  .feedback {
+    font-size: 13px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+  .feedback.ok  { background: #E1F5EE; color: #085041; }
+  .feedback.bad { background: #FCEBEB; color: #501313; }
+
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nav-counter { font-size: 14px; color: #666; }
+  .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid #d0d0cc;
+    background: #fff;
+    color: #1a1a1a;
+    transition: background 0.15s;
+  }
+  button:hover { background: #f5f5f3; }
+  button.btn-green {
+    background: #1D9E75;
+    border-color: #1D9E75;
+    color: #fff;
+    font-weight: 500;
+  }
+  button.btn-green:hover { background: #0F6E56; border-color: #0F6E56; }
+  .hidden { display: none !important; }
+
+  /* Results */
+  .results-card { text-align: center; }
+  .score-name { font-size: 18px; font-weight: 600; margin-bottom: 0.5rem; }
+  .score-big { font-size: 56px; font-weight: 700; color: #1D9E75; line-height: 1; margin: 0.5rem 0 0.25rem; }
+  .score-sub { font-size: 15px; color: #666; margin-bottom: 1.5rem; }
+  .res-list { text-align: left; margin: 1.5rem 0; }
+  .res-row {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0ee;
+    font-size: 14px;
+  }
+  .res-row:last-child { border-bottom: none; }
+  .res-ico {
+    width: 22px; height: 22px; border-radius: 50%;
+    flex-shrink: 0; display: flex; align-items: center;
+    justify-content: center; font-size: 12px; font-weight: 700;
+    margin-top: 1px;
+  }
+  .res-ico.ok  { background: #E1F5EE; color: #085041; }
+  .res-ico.no  { background: #FCEBEB; color: #501313; }
+  .res-info { line-height: 1.7; }
+  .res-q { color: #666; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-bottom: 2px; }
+  .res-ans { font-weight: 600; color: #1a1a1a; }
+  .res-hint { color: #1D9E75; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Неравенства, свеждащи се до линейни</h1>
+  <p class="subtitle">15 задачи — запиши отговора като интервал или неравенство</p>
+
+  <div class="card">
+    <div class="name-row">
+      <label>Твоето име:</label>
+      <input type="text" id="student-name" placeholder="Напиши своето ime..." />
+      <button class="btn-green" id="start-btn" onclick="startQuiz()">Започни</button>
+    </div>
+  </div>
+
+  <div id="quiz-section" class="hidden">
+    <div class="dots-row" id="dots-row"></div>
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+    <div id="qcontainer"></div>
+    <div class="nav">
+      <span class="nav-counter" id="nav-counter"></span>
+      <div class="nav-btns">
+        <button id="btn-prev" onclick="goTo(cur-1)">← Назад</button>
+        <button id="btn-check" onclick="checkCurrent()">Провери</button>
+        <button id="btn-next" onclick="goTo(cur+1)">Напред →</button>
+        <button class="btn-green hidden" id="btn-finish" onclick="showResults()">Виж резултата</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-section" class="hidden"></div>
+</div>
+
+<script>
+function F(n, d) {
+  return `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+}
+function M(w, n, d) {
+  return `<span class="mixed"><span>${w}</span>${F(n, d)}</span>`;
+}
+function V(x) { return `<span class="sym">${x}</span>`; }
+
+const Q = [
+  {
+    body: [F(1,2), V('x'), '−', F(1,4), '(2'+V('x')+' + 3)', '≥', V('x'), '+', F(1,4)],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x≤-1'||s==='x<=-1'||s==='(-∞,-1]'; },
+    hint: 'x ≤ −1  или  (−∞, −1]'
+  },
+  {
+    body: [F('2'+V('y')+'−1', 2), '−', F('3'+V('y')+'−3', 5), '>', V('y')],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='y<1/2'||s==='y<0.5'||s==='(-∞,1/2)'||s==='(-∞,0.5)'; },
+    hint: 'y < 1/2  или  (−∞, 1/2)'
+  },
+  {
+    body: [F(V('x'),'−3'), '+', F('2('+V('x')+'−4)', 7), '+ 1 >', '−', F(5,21)],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x<3'||s==='(-∞,3)'; },
+    hint: 'x < 3  или  (−∞, 3)'
+  },
+  {
+    body: [M(2,1,2), V('x'), '>', '2,5'+V('x'), '+', F(1,'−2')],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x>1/2'||s==='x>0.5'||s==='(1/2,+∞)'||s==='(0.5,+∞)'; },
+    hint: 'x > 1/2  или  (1/2, +∞)'
+  },
+  {
+    body: [F(V('x'),'0,5'), '−', F('2'+V('x')+'+1','0,2'), '> 3'],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x<-1/2'||s==='x<-0.5'||s==='(-∞,-1/2)'||s==='(-∞,-0.5)'; },
+    hint: 'x < −1/2  или  (−∞, −1/2)'
+  },
+  {
+    body: ['1 −', F('2−'+V('x'),'0,3'), '≤', F(V('x'),'0,6'), '+ 1'],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x≥0'||s==='x>=0'||s==='[0,+∞)'; },
+    hint: 'x ≥ 0  или  [0, +∞)'
+  },
+  {
+    body: ['2'+V('x'), '+', F(V('x')+'+3','0,25'), '− 1 <', F(V('x'),'0,5')],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x<-1'||s==='(-∞,-1)'; },
+    hint: 'x < −1  или  (−∞, −1)'
+  },
+  {
+    body: ['3 −', F(1,3), V('x'), '+', F(V('x'),'−0,4'), '≤ 0'],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x≥9/8'||s==='x>=9/8'||s==='x≥1.125'||s==='[9/8,+∞)'; },
+    hint: 'x ≥ 9/8  или  [9/8, +∞)'
+  },
+  {
+    body: ['Намери най-малкото цяло число — решение на:', F('3'+V('x'),2), '+', F(V('x')+'+1',4), '> −1'],
+    check: v => v.trim()==='-1',
+    hint: '−1'
+  },
+  {
+    body: ['Намери най-голямото цяло число — решение на:', F('7'+V('x')+'−1',5), '−', F('3'+V('x')+'+4',3), '≤', F(V('x'),5), '− 2'],
+    check: v => v.trim()==='2',
+    hint: '2'
+  },
+  {
+    body: ['Намери целите положителни числа — решения на: 3(', V('x'), '− 5) + 5', V('x'), '≤ 17'],
+    check: v => { const s=v.replace(/\s/g,''); return s==='1,2,3,4'||s==='{1,2,3,4}'||s==='1;2;3;4'; },
+    hint: '1, 2, 3, 4'
+  },
+  {
+    body: ['Намери целите отрицателни числа — решения на: 4', V('x'), '−', F(3,5), '> 2(', V('x'), '− 5)'],
+    check: v => { const s=v.replace(/\s/g,''); return s==='-4,-3,-2,-1'||s==='{-4,-3,-2,-1}'||s==='-4;-3;-2;-1'; },
+    hint: '−4, −3, −2, −1'
+  },
+  {
+    body: [F('3'+V('x')+'−1',4), '−', F(V('x')+'+2',3), '≥', F(V('x')+'−1',2)],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x≤-7'||s==='x<=-7'||s==='(-∞,-7]'; },
+    hint: 'x ≤ −7  или  (−∞, −7]'
+  },
+  {
+    body: ['0,4(', V('x'), '+ 5) − 1,2(', V('x'), '− 3) < 2(', V('x'), '− 1)'],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x>4'||s==='(4,+∞)'; },
+    hint: 'x > 4  или  (4, +∞)'
+  },
+  {
+    body: [F('5'+V('x')+'+2',6), '−', F('2'+V('x')+'−1',4), '>', F(V('x')+'+3',3)],
+    check: v => { const s=v.replace(/\s/g,'').toLowerCase(); return s==='x>10'||s==='(10,+∞)'; },
+    hint: 'x > 10  или  (10, +∞)'
+  }
+];
+
+let cur = 0;
+let answers = new Array(15).fill('');
+let checked = new Array(15).fill(false);
+
+function startQuiz() {
+  const name = document.getElementById('student-name').value.trim();
+  if (!name) { document.getElementById('student-name').focus(); return; }
+  document.getElementById('start-btn').classList.add('hidden');
+  document.getElementById('quiz-section').classList.remove('hidden');
+  buildDots();
+  renderQ(0);
+}
+
+function buildDots() {
+  const row = document.getElementById('dots-row');
+  row.innerHTML = '';
+  for (let i = 0; i < 15; i++) {
+    const d = document.createElement('div');
+    d.className = 'sdot'; d.id = 'dot'+i; d.title = 'Задача '+(i+1);
+    d.onclick = () => goTo(i);
+    row.appendChild(d);
+  }
+}
+
+function updateDots() {
+  for (let i = 0; i < 15; i++) {
+    const d = document.getElementById('dot'+i);
+    if (!d) continue;
+    if (checked[i]) {
+      d.className = 'sdot ' + (Q[i].check(answers[i]) ? 'done' : 'wrong');
+    } else if (answers[i]) {
+      d.className = 'sdot pending';
+    } else {
+      d.className = 'sdot';
+    }
+  }
+}
+
+function renderQ(idx) {
+  cur = idx;
+  const q = Q[idx];
+  const isCh = checked[idx];
+  const ua = answers[idx];
+  const ok = isCh && q.check(ua);
+  const bad = isCh && !q.check(ua);
+
+  document.getElementById('qcontainer').innerHTML = `
+    <div class="card">
+      <div class="q-num">Задача ${idx+1} от 15</div>
+      <div class="q-body">${q.body.join(' ')}</div>
+      <div class="answer-row">
+        <input type="text" id="ans-input" placeholder="Запиши отговора..."
+          value="${ua}" class="${ok?'correct':bad?'wrong':''}"
+          ${isCh ? 'readonly' : ''}
+          onkeydown="if(event.key==='Enter') checkCurrent()"
+          oninput="answers[${idx}]=this.value; updateDots()"
+        />
+      </div>
+      ${isCh ? `<div class="feedback ${ok?'ok':'bad'}">
+        ${ok ? '✓ Правилно!' : '✗ Грешно — верният отговор: <strong>' + q.hint + '</strong>'}
+      </div>` : ''}
+    </div>`;
+
+  document.getElementById('nav-counter').textContent = `Задача ${idx+1} от 15`;
+  document.getElementById('prog').style.width = ((idx+1)/15*100) + '%';
+  document.getElementById('btn-prev').style.visibility = idx === 0 ? 'hidden' : 'visible';
+  document.getElementById('btn-next').style.display = idx === 14 ? 'none' : '';
+  document.getElementById('btn-check').style.display = isCh ? 'none' : '';
+  document.getElementById('btn-finish').classList.toggle('hidden', !checked.every(c => c));
+
+  if (!isCh) setTimeout(() => { const el = document.getElementById('ans-input'); if (el) el.focus(); }, 50);
+}
+
+function goTo(idx) {
+  if (idx < 0 || idx > 14) return;
+  const el = document.getElementById('ans-input'); if (el) answers[cur] = el.value;
+  renderQ(idx); updateDots();
+}
+
+function checkCurrent() {
+  const el = document.getElementById('ans-input');
+  if (!el || !el.value.trim()) { if (el) el.focus(); return; }
+  answers[cur] = el.value.trim();
+  checked[cur] = true;
+  updateDots();
+  renderQ(cur);
+}
+
+function showResults() {
+  document.getElementById('quiz-section').classList.add('hidden');
+  const name = document.getElementById('student-name').value.trim();
+  let score = 0, list = '';
+  for (let i = 0; i < 15; i++) {
+    const ok = Q[i].check(answers[i]); if (ok) score++;
+    list += `<div class="res-row">
+      <div class="res-ico ${ok?'ok':'no'}">${ok?'✓':'✗'}</div>
+      <div class="res-info">
+        <div class="res-q">Задача ${i+1}: ${Q[i].body.join(' ')}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="res-ans">Твоят: ${answers[i]||'—'}</span>
+          ${!ok ? `<span class="res-hint">Верен: ${Q[i].hint}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }
+  const pct = Math.round(score/15*100);
+  const msg = score===15?'Отличен резултат!':score>=12?'Много добре!':score>=9?'Добре!':score>=6?'Продължавай да тренираш!':'Трябва повече практика.';
+  const rs = document.getElementById('results-section');
+  rs.innerHTML = `<div class="card results-card">
+    <div class="score-name">${name ? name + ', ето твоят резултат' : 'Твоят резултат'}</div>
+    <div class="score-big">${score}/15</div>
+    <div class="score-sub">${pct}% — ${msg}</div>
+    <div class="res-list">${list}</div>
+    <button class="btn-green" onclick="restartQuiz()">Опитай отново</button>
+  </div>`;
+  rs.classList.remove('hidden');
+}
+
+function restartQuiz() {
+  answers = new Array(15).fill('');
+  checked = new Array(15).fill(false);
+  document.getElementById('results-section').classList.add('hidden');
+  document.getElementById('quiz-section').classList.remove('hidden');
+  buildDots();
+  renderQ(0);
+}
+</script>
+</body>
+</html>
